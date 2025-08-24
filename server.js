@@ -15,16 +15,16 @@ const callLanguages = {};
 
 // Predefined crop prices
 const cropPrices = {
-  "Wheat": "2000 per quintal",
-  "Rice": "2500 per quintal",
-  "Maize": "1800 per quintal",
-  "Sugarcane": "2200 per quintal",
-  "Cotton": "2300 per quintal",
-  "Potato": "1500 per quintal",
-  "Tomato": "2000 per quintal",
-  "Onion": "1700 per quintal",
-  "Chili": "3000 per quintal",
-  "Banana": "1000 per quintal"
+  Wheat: "2000 per quintal",
+  Rice: "2500 per quintal",
+  Maize: "1800 per quintal",
+  Sugarcane: "2200 per quintal",
+  Cotton: "2300 per quintal",
+  Potato: "1500 per quintal",
+  Tomato: "2000 per quintal",
+  Onion: "1700 per quintal",
+  Chili: "3000 per quintal",
+  Banana: "1000 per quintal",
 };
 
 // Soil to crops mapping
@@ -33,15 +33,15 @@ const soilCrops = {
   "Black Soil": "Cotton, Soybean",
   "Alluvial Soil": "Wheat, Rice",
   "Laterite Soil": "Rice, Tea",
-  "Desert Soil": "Millet"
+  "Desert Soil": "Millet",
 };
 
 // Language mapping
 const languageMap = {
-  "1": { lang: "en-IN", voice: "alice" },
-  "2": { lang: "hi-IN", voice: "alice" },
-  "3": { lang: "te-IN", voice: "alice" },
-  "4": { lang: "mr-IN", voice: "alice" }
+  "1": { voice: "alice", language: "en-IN" },
+  "2": { voice: "alice", language: "hi-IN" },
+  "3": { voice: "alice", language: "te-IN" },
+  "4": { voice: "alice", language: "mr-IN" },
 };
 
 // ================= ENTRY POINT =================
@@ -50,12 +50,14 @@ app.post("/voice", (req, res) => {
   const gather = twiml.gather({
     numDigits: 1,
     action: "/language",
-    method: "POST"
+    method: "POST",
   });
+
   gather.say(
     "Press 1 for English, 2 for Hindi, 3 for Telugu, 4 for Marathi",
     { voice: "alice", language: "en-IN" }
   );
+
   res.type("text/xml");
   res.send(twiml.toString());
 });
@@ -70,12 +72,14 @@ app.post("/language", (req, res) => {
   const gather = twiml.gather({
     numDigits: 1,
     action: "/menu",
-    method: "POST"
+    method: "POST",
   });
+
   gather.say(
     "Press 1 for Weather, 2 for Crop Price, 3 for Suitable Soil for Crop",
     callLanguages[callSid]
   );
+
   res.type("text/xml");
   res.send(twiml.toString());
 });
@@ -90,7 +94,7 @@ app.post("/menu", (req, res) => {
     const gather = twiml.gather({
       finishOnKey: "#",
       action: "/weather",
-      method: "POST"
+      method: "POST",
     });
     gather.say(
       "Please enter your 6-digit pincode followed by the pound key.",
@@ -100,7 +104,7 @@ app.post("/menu", (req, res) => {
     const gather = twiml.gather({
       numDigits: 1,
       action: "/cropprice",
-      method: "POST"
+      method: "POST",
     });
     gather.say(
       "Press 1 for Wheat, 2 for Rice, 3 for Maize, 4 for Sugarcane, 5 for Cotton, 6 for Potato, 7 for Tomato, 8 for Onion, 9 for Chili, 0 for Banana",
@@ -110,7 +114,7 @@ app.post("/menu", (req, res) => {
     const gather = twiml.gather({
       numDigits: 1,
       action: "/soil",
-      method: "POST"
+      method: "POST",
     });
     gather.say(
       "Press 1 for Red Soil, 2 for Black Soil, 3 for Alluvial Soil, 4 for Laterite Soil, 5 for Desert Soil",
@@ -172,7 +176,9 @@ app.post("/weather", async (req, res) => {
           i.weather[0].main.toLowerCase().includes("rain")
         ).length;
         const temps = forecastDays[day].map((i) => i.main.temp);
-        const avgTemp = Math.round(temps.reduce((a, b) => a + b, 0) / temps.length);
+        const avgTemp = Math.round(
+          temps.reduce((a, b) => a + b, 0) / temps.length
+        );
 
         if (rainHours > 0) {
           alertMessage += `${day}: Expect rain. Average temperature around ${avgTemp} degree Celsius. `;
@@ -198,9 +204,20 @@ app.post("/cropprice", (req, res) => {
   const digit = req.body.Digits;
   const lang = callLanguages[req.body.CallSid] || languageMap["1"];
 
-  const crops = ["Wheat","Rice","Maize","Sugarcane","Cotton","Potato","Tomato","Onion","Chili","Banana"];
+  const crops = [
+    "Wheat",
+    "Rice",
+    "Maize",
+    "Sugarcane",
+    "Cotton",
+    "Potato",
+    "Tomato",
+    "Onion",
+    "Chili",
+    "Banana",
+  ];
   let index = parseInt(digit) - 1;
-  if(digit === "0") index = 9;
+  if (digit === "0") index = 9;
   const crop = crops[index] || "Banana";
 
   twiml.say(`Price of ${crop} is ${cropPrices[crop]}`, lang);
@@ -216,7 +233,7 @@ app.post("/soil", (req, res) => {
   const digit = req.body.Digits;
   const lang = callLanguages[req.body.CallSid] || languageMap["1"];
 
-  const soils = ["Red Soil","Black Soil","Alluvial Soil","Laterite Soil","Desert Soil"];
+  const soils = ["Red Soil", "Black Soil", "Alluvial Soil", "Laterite Soil", "Desert Soil"];
   const soil = soils[parseInt(digit) - 1] || "Red Soil";
 
   twiml.say(`Suitable crops for ${soil} are ${soilCrops[soil]}`, lang);
@@ -226,4 +243,6 @@ app.post("/soil", (req, res) => {
   res.send(twiml.toString());
 });
 
-app.listen(3000, () => console.log("Server running on port 3000"));
+// ================= START SERVER =================
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
